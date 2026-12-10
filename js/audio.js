@@ -17,6 +17,9 @@
         A.bgmBus = A.ctx.createGain();
         A.bgmBus.gain.value = 0.55;
         A.bgmBus.connect(A.master);
+        A.introBus = A.ctx.createGain();   // 开场 8bit 音乐单独的音量
+        A.introBus.gain.value = 1.4;
+        A.introBus.connect(A.master);
         if (!DIRECT) A.ctx.createMediaElementSource(bgm).connect(A.bgmBus);
         const len = A.ctx.sampleRate;
         A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
@@ -160,8 +163,8 @@
   let timer = null, nextT = 0, step = 0;
 
   function playStep(i, t) {
-    const bus = A.bgmBus;
-    if (LEAD[i]) tone({ t, f: mf(LEAD[i][0]), dur: STEP * LEAD[i][1] * 0.85, vol: 0.07, bus });
+    const bus = A.introBus;
+    if (LEAD[i]) tone({ t, f: mf(LEAD[i][0]), dur: STEP * LEAD[i][1] * 0.85, vol: 0.1, bus });
     if (i % 2 === 0) tone({ t, type: 'triangle', f: mf(BASS[CHORDS[i >> 3]][(i >> 1) % 2]), dur: STEP * 1.6, vol: 0.28, bus });
     noise({ t, dur: 0.03, f: 8000, filter: 'highpass', vol: i % 2 ? 0.1 : 0.05, bus });   // 雪橇铃
     if (i % 4 === 0) tone({ t, type: 'sine', f: 160, f2: 40, dur: 0.12, vol: 0.4, bus });
