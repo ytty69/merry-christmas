@@ -919,7 +919,7 @@
           if (S.open) return;
           A.unlock();
           A.play('pop');
-          A.startIntroBgm();
+          A.startBgm();
           G.flash = 0.5;
           S.open = 0.0001;
           const { W2, gy } = dims();
@@ -932,7 +932,6 @@
         if (S.skipTap === id) { S.skipTap = null; return; }
         if (S.t >= T.ready && !S.leaving) {
           S.leaving = 0.0001;
-          A.startBgm();   // 进屋：换成歌曲（要在点击里启动，手机才允许播放）
           A.play('coin');
           G.flash = 0.4;
         }

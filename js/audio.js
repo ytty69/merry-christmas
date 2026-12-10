@@ -1,4 +1,4 @@
-/* 音频：WebAudio 实时合成 8bit 音效；背景乐播放 music 里的歌 */
+/* 音频：WebAudio 实时合成 8bit 音效 / 背景乐，也支持播放音频文件 */
 (function () {
   const A = G.audio = { ctx: null, master: null, bgmBus: null, muted: false, bgmOn: false };
   const VOL = 0.6;
@@ -14,13 +14,9 @@
         A.master = A.ctx.createGain();
         A.master.gain.value = A.muted ? 0 : VOL;
         A.master.connect(A.ctx.destination);
-        A.bgmBus = A.ctx.createGain();
-        A.bgmBus.gain.value = 0.8;
+        A.bgmBus = A.ctx.createGain();   // 背景乐音量
+        A.bgmBus.gain.value = 1.4;
         A.bgmBus.connect(A.master);
-        A.introBus = A.ctx.createGain();   // 开场 8bit 音乐单独的音量
-        A.introBus.gain.value = 1.4;
-        A.introBus.connect(A.master);
-        if (!DIRECT) A.ctx.createMediaElementSource(bgm).connect(A.bgmBus);
         const len = A.ctx.sampleRate;
         A.noiseBuf = A.ctx.createBuffer(1, len, A.ctx.sampleRate);
         const d = A.noiseBuf.getChannelData(0);
@@ -36,7 +32,6 @@
         s.connect(A.ctx.destination);
         s.start(0);
       }
-      if (A.bgmOn) syncBgm();
     } catch (e) {
       console.warn('audio unlock failed', e);
     }
@@ -148,7 +143,7 @@
     tone({ f: f * 2, dur: 0.08, vol: 0.04 });
   };
 
-  // ---------- 开场音乐：8bit《Jingle Bells》（进屋前播放；公有领域旋律），1 步 = 八分音符 ----------
+  // ---------- 背景乐：8bit《Jingle Bells》（公有领域旋律），1 步 = 八分音符 ----------
   const E = 76, G5 = 79, C = 72, D = 74, F = 77;
   const PART_A = [[E, 2], [E, 2], [E, 4], [E, 2], [E, 2], [E, 4], [E, 2], [G5, 2], [C, 3], [D, 1], [E, 8]];
   const PART_B1 = [[F, 2], [F, 2], [F, 3], [F, 1], [F, 2], [E, 2], [E, 2], [E, 1], [E, 1], [E, 2], [D, 2], [D, 2], [E, 2], [D, 4], [G5, 4]];
@@ -163,7 +158,7 @@
   let timer = null, nextT = 0, step = 0;
 
   function playStep(i, t) {
-    const bus = A.introBus;
+    const bus = A.bgmBus;
     if (LEAD[i]) tone({ t, f: mf(LEAD[i][0]), dur: STEP * LEAD[i][1] * 0.85, vol: 0.1, bus });
     if (i % 2 === 0) tone({ t, type: 'triangle', f: mf(BASS[CHORDS[i >> 3]][(i >> 1) % 2]), dur: STEP * 1.6, vol: 0.28, bus });
     noise({ t, dur: 0.03, f: 8000, filter: 'highpass', vol: i % 2 ? 0.1 : 0.05, bus });   // 雪橇铃
@@ -178,45 +173,20 @@
     }
   }
 
-  A.startIntroBgm = () => {
-    if (!A.ctx || timer) return;
+  A.startBgm = () => {
+    if (!A.ctx || A.bgmOn) return;
+    A.bgmOn = true;
     nextT = A.ctx.currentTime + 0.06;
     step = 0;
     timer = setInterval(schedule, 25);
     schedule();
   };
-  A.stopIntroBgm = () => {
+  A.stopBgm = () => {
+    A.bgmOn = false;
     clearInterval(timer);
     timer = null;
   };
 
-  // ---------- 「我们的家」的背景乐：循环播放 music 文件夹里的歌，换歌改这里的文件名 ----------
-  const BGM_URL = 'music/圣诞.mp3';
-  const bgm = new Audio(encodeURI(BGM_URL));
-  bgm.loop = true;
-  bgm.preload = 'auto';
-  bgm.addEventListener('error', () => console.warn('背景乐加载失败', BGM_URL));
-  // 双击打开（file://）时浏览器不允许把文件接进 WebAudio，改为直接播放
-  const DIRECT = location.protocol === 'file:';
-
-  function syncBgm() {
-    if (DIRECT) { bgm.volume = VOL * 0.8; bgm.muted = A.muted; }
-    if (A.bgmOn && !document.hidden) {
-      if (!bgm.paused) return;
-      const p = bgm.play();
-      if (p && p.catch) p.catch(() => {});   // 被浏览器拦下时，下次触摸会再试（见 A.unlock）
-    } else bgm.pause();
-  }
-  A.startBgm = () => {
-    if (!A.ctx) return;
-    A.stopIntroBgm();
-    A.bgmOn = true;
-    syncBgm();
-  };
-  A.stopBgm = () => {
-    A.bgmOn = false;
-    syncBgm();
-  };
   A.toggleBgm = () => (A.bgmOn ? A.stopBgm() : A.startBgm());
 
   // ---------- 音频文件 ----------
@@ -248,12 +218,10 @@
   A.setMuted = m => {
     A.muted = m;
     if (A.ctx) A.master.gain.setValueAtTime(m ? 0 : VOL, A.ctx.currentTime);
-    syncBgm();
   };
 
   // 切到后台时暂停声音
   document.addEventListener('visibilitychange', () => {
-    syncBgm();
     if (!A.ctx) return;
     const p = document.hidden ? A.ctx.suspend() : A.ctx.resume();
     if (p && p.catch) p.catch(() => {});
