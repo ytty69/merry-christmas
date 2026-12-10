@@ -15,7 +15,7 @@
         A.master.gain.value = A.muted ? 0 : VOL;
         A.master.connect(A.ctx.destination);
         A.bgmBus = A.ctx.createGain();
-        A.bgmBus.gain.value = 0.55;
+        A.bgmBus.gain.value = 0.8;
         A.bgmBus.connect(A.master);
         A.introBus = A.ctx.createGain();   // 开场 8bit 音乐单独的音量
         A.introBus.gain.value = 1.4;
@@ -200,7 +200,7 @@
   const DIRECT = location.protocol === 'file:';
 
   function syncBgm() {
-    if (DIRECT) { bgm.volume = VOL * 0.55; bgm.muted = A.muted; }
+    if (DIRECT) { bgm.volume = VOL * 0.8; bgm.muted = A.muted; }
     if (A.bgmOn && !document.hidden) {
       if (!bgm.paused) return;
       const p = bgm.play();
