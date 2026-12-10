@@ -145,7 +145,49 @@
     tone({ f: f * 2, dur: 0.08, vol: 0.04 });
   };
 
-  // ---------- 背景乐：循环播放 music 文件夹里的歌，换歌改这里的文件名 ----------
+  // ---------- 开场音乐：8bit《Jingle Bells》（进屋前播放；公有领域旋律），1 步 = 八分音符 ----------
+  const E = 76, G5 = 79, C = 72, D = 74, F = 77;
+  const PART_A = [[E, 2], [E, 2], [E, 4], [E, 2], [E, 2], [E, 4], [E, 2], [G5, 2], [C, 3], [D, 1], [E, 8]];
+  const PART_B1 = [[F, 2], [F, 2], [F, 3], [F, 1], [F, 2], [E, 2], [E, 2], [E, 1], [E, 1], [E, 2], [D, 2], [D, 2], [E, 2], [D, 4], [G5, 4]];
+  const PART_B2 = [[F, 2], [F, 2], [F, 3], [F, 1], [F, 2], [E, 2], [E, 2], [E, 1], [E, 1], [G5, 2], [G5, 2], [F, 2], [D, 2], [C, 8]];
+  const CHORDS = 'CCCCFCGGCCCCFCGC';            // 每小节一个和弦
+  const BASS = { C: [48, 55], F: [53, 60], G: [43, 50] };
+  const LEAD = [];                               // LEAD[step] = [音高, 步数]
+  let pos = 0;
+  for (const [m, len] of [].concat(PART_A, PART_B1, PART_A, PART_B2)) { LEAD[pos] = [m, len]; pos += len; }
+  const STEPS = pos;
+  const STEP = 60 / 120 / 2;
+  let timer = null, nextT = 0, step = 0;
+
+  function playStep(i, t) {
+    const bus = A.bgmBus;
+    if (LEAD[i]) tone({ t, f: mf(LEAD[i][0]), dur: STEP * LEAD[i][1] * 0.85, vol: 0.07, bus });
+    if (i % 2 === 0) tone({ t, type: 'triangle', f: mf(BASS[CHORDS[i >> 3]][(i >> 1) % 2]), dur: STEP * 1.6, vol: 0.28, bus });
+    noise({ t, dur: 0.03, f: 8000, filter: 'highpass', vol: i % 2 ? 0.1 : 0.05, bus });   // 雪橇铃
+    if (i % 4 === 0) tone({ t, type: 'sine', f: 160, f2: 40, dur: 0.12, vol: 0.4, bus });
+  }
+
+  function schedule() {
+    while (nextT < A.ctx.currentTime + 0.12) {
+      playStep(step, nextT);
+      nextT += STEP;
+      step = (step + 1) % STEPS;
+    }
+  }
+
+  A.startIntroBgm = () => {
+    if (!A.ctx || timer) return;
+    nextT = A.ctx.currentTime + 0.06;
+    step = 0;
+    timer = setInterval(schedule, 25);
+    schedule();
+  };
+  A.stopIntroBgm = () => {
+    clearInterval(timer);
+    timer = null;
+  };
+
+  // ---------- 「我们的家」的背景乐：循环播放 music 文件夹里的歌，换歌改这里的文件名 ----------
   const BGM_URL = 'music/圣诞.mp3';
   const bgm = new Audio(encodeURI(BGM_URL));
   bgm.loop = true;
@@ -164,6 +206,7 @@
   }
   A.startBgm = () => {
     if (!A.ctx) return;
+    A.stopIntroBgm();
     A.bgmOn = true;
     syncBgm();
   };
