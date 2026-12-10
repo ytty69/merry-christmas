@@ -67,8 +67,8 @@
     if (SPR) return SPR;
     SPR = {
       // 两套衣服：室内版（圣诞毛衣）在屋里用，室外版（外套 + 围巾）在雪地里用；换图后把 v 加 1
-      girl: loadImg('assets/girl_in.png?v=3'),
-      boy: loadImg('assets/boy_in.png?v=3'),
+      girl: loadImg('assets/girl_in.png?v=4'),
+      boy: loadImg('assets/boy_in.png?v=4'),
       girlOut: loadImg('assets/girl_out.png?v=3'),
       boyOut: loadImg('assets/boy_out.png?v=3'),
       star: G.makeSprite(outlined(STAR, 'k'), { y: '#ffc61a', w: '#fff6d0', o: '#f08c00', k: '#5a2a0a' }),

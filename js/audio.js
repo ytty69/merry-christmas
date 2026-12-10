@@ -99,6 +99,7 @@
     talk() {
       for (let i = 0; i < 3; i++) tone({ f: mf(G.pick([72, 74, 76, 79, 81])), dur: 0.05, at: i * 0.07, vol: 0.09 });
     },
+    spray() { noise({ dur: 0.22, f: 5000, filter: 'highpass', vol: 0.18 }); },
     crunch() { noise({ dur: 0.06, f: 1400, vol: 0.12 }); },
     step() { noise({ dur: 0.04, f: 600, vol: 0.1 }); },
     woof() {
