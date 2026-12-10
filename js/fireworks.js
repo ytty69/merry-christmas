@@ -48,7 +48,6 @@
       update(dt) {
         const d = dims();
         S.t += dt;
-        A.pollBeats();
         if ((S.next -= dt) <= 0) { launch(d); S.next = G.rand(0.35, 0.8); }
         for (const fl of S.flashes) fl.t += dt;
         S.flashes = S.flashes.filter(fl => fl.t < 0.15);
@@ -135,7 +134,7 @@
           G.draw(G.SPR.heartS, h.x - 5, h.y, 2);
         }
 
-        G.text(caption, G.W / 2, 24, { color: '#ffd23f', align: 'center', shadow: '#1b1433' });
+        caption.split('\n').forEach((ln, i) => G.text(ln, G.W / 2, 24 + i * 15, { color: '#ffd23f', align: 'center', shadow: '#1b1433' }));
         if (S.t > 2.5 && Math.floor(G.t * 2) % 2 === 0) G.text('点击屏幕回家', G.W / 2, G.H - 28, { color: '#1b1433', align: 'center' });
       },
 

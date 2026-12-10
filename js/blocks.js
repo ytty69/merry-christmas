@@ -184,7 +184,6 @@
     return {
       update(dt) {
         S.t += dt;
-        A.pollBeats();
         for (const f of S.floats) f.life -= dt;
         S.floats = S.floats.filter(f => f.life > 0);
         if (S.over) return;

@@ -5,37 +5,28 @@
 (function () {
   // ================= 文字都在这里，改这里就行 =================
   const TEXT = {
-    welcome: '欢迎回家~\n按左右箭头走走看，点点屋里的东西吧',
+    welcome: '欢迎回家~\n按左右箭头走走看，\n点点屋里的东西吧',
     allFound: '全部都发现啦！\n圣诞快乐，老公 ♥',
-    // 树下的三个礼物，从左到右：蓝、红、紫。点哪个就拆哪个
-    gifts: [
-      '礼物 1：\n（这里写一段想对他说的话）',
-      '礼物 2：\n（这里写一段你们的回忆）',
-      '礼物 3：\n（压轴的话放在最后一个）',
-    ],
-    giftsDone: '礼物都拆完啦~\n最好的礼物\n是我们在一起 ♥',
+    // 树下的礼物：点一次就显示这段话，礼物不消失
+    gift: '给你准备的礼物\n不知道你会不会喜欢',
     // 靠近她时，她随机说的话
-    girl: ['今天也超级喜欢你', '老公圣诞快乐！', '手好冰，给你暖暖', '明年圣诞也要一起过哦', '我爱你♥'],
+    girl: ['今天也超级喜欢你', '老公圣诞快乐！', '手好冰，给你暖暖', '明年圣诞\n也要一起过哦', '我爱你♥'],
     hug: '抱抱~',
     // 第一次槲寄生垂下来时的说明；之后再遇到只说短的那句
     mistletoe: '槲寄生垂下来啦！\n站在槲寄生下的两个人\n要亲吻哦~',
-    mistletoeShort: '槲寄生下要亲亲哦~',
+    mistletoeShort: '槲寄生下要亲亲哦',
     items: {
-      door: '一起看烟花吧~',   // 点门：出门和雪人一起看烟花
-      rack: '你的外套我挂好啦\n出门记得穿上，别着凉',
-      sofa: '一起窝在沙发里看电影吧',
+      door: '电子烟花！\n明年一起去迪士尼看烟花吧~',   // 点门：出门和雪人一起看烟花
+      rack: '笨蛋老公\n出门总是穿那么少\n要注意身体呀',
+      sofa: '喜欢和你窝在一起看电影\n不对\n是和你一起做的任何事情\n我都喜欢',
       dog: '汪汪~',
-      tree: '我们一起装饰的圣诞树\n是世界上最好看的一棵！',
-      stocking: '袜子里塞了一张小纸条：\n「最喜欢你啦！」',
-      fireplace: '暖暖的炉火\n和你在一起的冬天一点都不冷',
-      oven: '叮~ 姜饼人烤好啦\n等下一起吃~',
-      fridge: '冰箱上贴满了\n我们一起去过的地方',
-      cocoa: '两杯热可可\n一杯给你，一杯给我',
+      stocking: '袜子里塞了一张小纸条：\n「永远永远永远~爱你」',
+      juice: '老公的拿手小果汁儿~',
       window: '今晚的月亮好圆\n一起许个愿吧~',
-      recordOn: '放一首圣诞歌~',
-      recordOff: '安静一会儿\n听听雪的声音',
-      bed: '晚安\n要梦到我呀',
-      lampOff: '关灯啦\n只留一串小星星灯~',
+      recordOn: '分享一首圣诞氛围的歌\n给你听~',
+      recordOff: '嘘！快听我的心跳\n它在说我好喜欢你~',
+      bed: '该上床睡觉啦\n今晚你的床上有没有我在呀',
+      lampOff: '关了灯才能做羞羞的事情\n嘿嘿~',
       lampOn: '开灯~',
     },
   };
@@ -110,9 +101,9 @@
     const S = {
       t: 0, parts: [], floats: [], hops: {}, bubbles: {}, timers: [], queue: [],
       boy: { x: 24, flip: false, target: null, pending: null, walking: false, stepT: 0 },
-      hold: {}, dialog: null, found: new Set(), opened: [false, false, false],
+      hold: {}, dialog: null, found: new Set(),
       near: false, lastInter: '', lock: 0, lampOff: false,
-      mistle: -99, wag: -99, kiss: -99, kissExplained: false, fire: -99, oven: -99, shoot: -99, allShown: false,
+      mistle: -99, wag: -99, kiss: -99, kissExplained: false, shoot: -99, allShown: false,
     };
     let wb = null;
     const dims = () => { const H2 = Math.ceil(G.H / 2); return { W2: G.W / 2, H2, gy: Math.round(H2 * 0.72) }; };
@@ -154,7 +145,7 @@
     }
     function dialog(text) {
       if (S.dialog) { S.queue.push(text); return; }
-      S.dialog = { lines: wrap(text, Math.min(G.W, 260) - 36), age: 0 };
+      S.dialog = { lines: wrap(text, Math.min(G.W, 260) - 24), age: 0 };
     }
     function closeDialog() {
       S.dialog = null;
@@ -217,20 +208,17 @@
       const T = TEXT.items;
       itemGy = gy;
       itemCache = [
-        // 树下三个礼物，各自单独点开（放在最前面：礼物画在最上层，和沙发、小狗重叠的地方也算点礼物）
-        ...GIFTS.map(([gx, gw, gh], i) => ({
-          // 点击范围 = 礼物画出来的范围，三个互不重叠
-          id: 'gift' + i, r: [TREE_X + gx, gy + 2 - gh, gw, gh + 3], stand: Math.min(131, TREE_X + gx + (gw >> 1)),
-          gone: () => S.opened[i],
+        // 树下的礼物：三个算一个，点一次就显示文字，礼物不消失（放在最前面：礼物画在最上层，和沙发、小狗重叠的地方也算点礼物）
+        {
+          id: 'gift', r: [TREE_X - 15, gy - 7, 30, 12], stand: TREE_X,
           act() {
-            if (S.opened[i]) return;
-            S.opened[i] = true;
             A.play('pop');
-            sparkles(TREE_X + gx + (gw >> 1), gy, 10, 6);
-            dialog(TEXT.gifts[i]);
-            if (S.opened.every(Boolean)) { G.flash = 0.3; hearts(TREE_X, gy - 10, 10); dialog(TEXT.giftsDone); }
+            GIFTS.forEach(([gx, gw]) => sparkles(TREE_X + gx + (gw >> 1), gy, 10, 6));
+            G.flash = 0.3;
+            hearts(TREE_X, gy - 10, 10);
+            dialog(TEXT.gift);
           },
-        })),
+        },
         {
           id: 'door', r: [10, gy - 30, 24, 30], stand: 22, act() {
             A.play('blip');
@@ -241,13 +229,9 @@
         { id: 'rack', r: [37, gy - 46, 22, 46], stand: 48, act() { dialog(T.rack); A.play('blip'); hop('boy', 0.3, 5); } },
         { id: 'dog', r: [89, gy - 15, 19, 18], stand: 104, act() { dialog(T.dog); S.wag = S.t; A.play('woof'); float('汪~', 96, gy - 18); hearts(96, gy - 14, 3); } },
         { id: 'sofa', r: [74, gy - 18, 36, 18], stand: 92, act() { dialog(T.sofa); A.play('jump'); hop('boy', 0.4, 8); } },
-        { id: 'tree', r: [106, gy - 72, 32, 62], stand: 112, act() { dialog(T.tree); A.play('sparkle'); sparkles(TREE_X, gy - 36, 20, 16); } },
         { id: 'girl', r: [GIRL_X - 8, gy - 21, 16, 24], stand: GIRL_X - 12, act() { S.near = true; girlInteract(); } },
         { id: 'stocking', r: [159, gy - 21, 22, 11], stand: 170, act() { dialog(T.stocking); A.play('coin'); float('♥', 170, gy - 24, '#ff4d6d'); } },
-        { id: 'fireplace', r: [156, gy - 23, 28, 23], stand: 170, act() { dialog(T.fireplace); S.fire = S.t; A.play('crunch'); later(0.15, () => A.play('crunch')); } },
-        { id: 'oven', r: [195, gy - 15, 20, 15], stand: 205, act() { dialog(T.oven); S.oven = S.t; A.play('ding', 8); } },
-        { id: 'fridge', r: [221, gy - 36, 16, 36], stand: 229, act() { dialog(T.fridge); A.play('blip'); } },
-        { id: 'cocoa', r: [244, gy - 20, 22, 20], stand: 255, act() { dialog(T.cocoa); A.play('ding', 3); hearts(255, gy - 18, 3); } },
+        { id: 'juice', r: [244, gy - 21, 22, 21], stand: 255, act() { dialog(T.juice); A.play('ding', 3); hearts(255, gy - 18, 3); } },
         { id: 'window', r: [275, gy - 54, 24, 24], stand: 286, act() { dialog(T.window); S.shoot = S.t; A.play('sparkle'); } },
         {
           id: 'record', r: [273, gy - 18, 16, 18], stand: 280, act() {
@@ -431,13 +415,13 @@
       // 圣诞树（树下的礼物画在人物前面，见 drawGifts）
       const tr = ART.fancyTree(Math.min(ART.treeH(gy), gy - ceil - 14));
       ART.drawTree(tr, X(TREE_X), gy, { orn: 99, tinsel: 1, lightsT: 99, star: true });
-      // 壁炉（点击后火会旺一下）
-      const fx = X(156), big = S.t - S.fire < 1.2 ? 3 : 0;
+      // 壁炉
+      const fx = X(156);
       G.rect(fx, gy - 20, 28, 20, '#8a80a8');
       for (let y = gy - 16; y < gy; y += 4) G.rect(fx, y, 28, 1, '#6b5f8a');
       G.rect(fx + 6, gy - 13, 16, 13, '#1b1433');
       for (let i = 0; i < 6; i++) {
-        const h = 3 + big + ((flick + i * 3) % 4);
+        const h = 3 + ((flick + i * 3) % 4);
         G.rect(fx + 7 + Math.round(i * 2.4), gy - h - 1, 2, h, i % 2 ? '#ff9f1c' : '#ffd23f');
       }
       G.rect(fx + 7, gy - 2, 14, 2, '#5a3d2b');
@@ -464,11 +448,11 @@
       G.rect(X(194), gy - 45, 44, 1, '#c8b48a');
       G.rect(X(246), gy - 40, 20, 2, '#a06a46');
       for (const [x, c] of [[248, '#e23b4b'], [252, '#ffd23f'], [256, '#2f8a55'], [260, '#5bc0eb']]) G.rect(X(x), gy - 44, 3, 4, c);
-      // 料理台 + 烤箱（点击后发光）
+      // 料理台 + 烤箱
       G.rect(X(194), gy - 14, 22, 14, '#c08a5a');
       G.rect(X(193), gy - 15, 24, 2, '#e8e0d0');
       G.rect(X(197), gy - 12, 14, 10, '#4a4a5a');
-      G.rect(X(199), gy - 10, 10, 5, S.t - S.oven < 2 && flick % 2 ? '#ffb347' : '#ff9f1c');
+      G.rect(X(199), gy - 10, 10, 5, '#ff9f1c');
       for (const x of [200, 203, 206]) G.rect(X(x), gy - 8, 2, 2, '#8a4a2c');
       G.rect(X(199), gy - 12, 10, 1, '#d0d0d8');
       // 冰箱
@@ -481,7 +465,7 @@
       G.rect(X(225), gy - 31, 6, 1, '#e23b4b');
       G.rect(X(227), gy - 29, 2, 2, '#ff7aa2');
       for (const [x, y, c] of [[226, gy - 18, '#5bc0eb'], [229, gy - 15, '#ffd23f'], [226, gy - 12, '#7bd389']]) G.rect(X(x), y, 2, 2, c);
-      // 餐桌 + 两把椅子 + 两杯热可可（冒热气）
+      // 餐桌 + 两把椅子 + 两杯绿色果汁（插着吸管）
       for (const [sx, back] of [[240, 240], [264, 268]]) {
         G.rect(X(back), gy - 18, 1, 11, '#a06a46');
         G.rect(X(sx), gy - 9, 5, 2, '#c08a5a');
@@ -492,14 +476,13 @@
       G.rect(X(246), gy - 12, 18, 1, '#c08a5a');
       G.rect(X(247), gy - 10, 1, 10, '#8a5a3c');
       G.rect(X(262), gy - 10, 1, 10, '#8a5a3c');
-      for (const [x, c] of [[249, '#e23b4b'], [257, '#2f8a55']]) {
-        G.rect(X(x), gy - 16, 4, 4, c);
-        G.rect(X(x + 4), gy - 15, 1, 2, c);
-        G.rect(X(x), gy - 16, 4, 1, '#8a4a2c');
-        for (let k = 0; k < 2; k++) {
-          const p = (G.t * 0.8 + k * 0.5 + x * 0.1) % 1;
-          G.rect(X(x + 1 + Math.round(Math.sin(p * 6))), gy - 18 - Math.round(p * 6), 1, 1, '#ffffff');
-        }
+      for (const x of [249, 257]) {
+        G.rect(X(x), gy - 18, 5, 6, '#2e7d3a');       // 杯子描边
+        G.rect(X(x + 1), gy - 18, 3, 5, '#6fcf3f');   // 绿色果汁
+        G.rect(X(x + 1), gy - 18, 3, 1, '#c8f59a');   // 液面
+        G.rect(X(x + 1), gy - 16, 1, 2, '#b4ec7d');   // 高光
+        G.rect(X(x + 3), gy - 20, 1, 2, '#e23b4b');   // 吸管
+        G.rect(X(x + 4), gy - 21, 1, 1, '#e23b4b');
       }
 
       // ===== 卧室（270~374） =====
@@ -560,8 +543,7 @@
       const c = G.ctx;
       c.save();
       c.scale(2, 2);   // 和场景一样按半分辨率的像素来画
-      GIFTS.forEach(([gx, gw, gh, c1, c2], i) => {
-        if (S.opened[i]) return;
+      GIFTS.forEach(([gx, gw, gh, c1, c2]) => {
         const x = TREE_X + gx - cam, y = gy + 5 - gh;
         G.rect(x - 1, y - 1, gw + 2, gh + 1, '#1b1433');
         G.rect(x, y, gw, gh, c1);
@@ -619,7 +601,7 @@
     function drawDialog() {
       const dg = S.dialog;
       if (!dg) return;
-      const w = Math.min(G.W, 260) - 16, h = dg.lines.length * 14 + 14, x = Math.round((G.W - w) / 2), y = 22;
+      const w = Math.min(G.W, 260) - 8, h = dg.lines.length * 14 + 14, x = Math.round((G.W - w) / 2), y = 22;
       G.box(x, y, w, h, '#1b1433', '#ffffff');
       let n = Math.floor(dg.age * 24);
       dg.lines.forEach((ln, i) => {
@@ -642,7 +624,6 @@
       update(dt) {
         S.t += dt;
         const { gy } = dims(), b = S.boy;
-        A.pollBeats();
         S.timers = S.timers.filter(tm => (tm.at <= S.t ? (tm.fn(), false) : true));
 
         // ---- 他的移动：按住箭头 > 自动走向目标 ----
@@ -780,7 +761,7 @@
         }
         // 点屋里：先看是不是点到了物品，否则就走过去
         const { gy } = dims(), cam = camOf(), wx = x / 2 + cam, wy = y / 2;
-        const it = items(gy).find(o => !(o.gone && o.gone()) && wx >= o.r[0] && wx < o.r[0] + o.r[2] && wy >= o.r[1] && wy < o.r[1] + o.r[3]);
+        const it = items(gy).find(o => wx >= o.r[0] && wx < o.r[0] + o.r[2] && wy >= o.r[1] && wy < o.r[1] + o.r[3]);
         if (S.lock > 0) return;
         if (it) { S.boy.target = it.stand; S.boy.pending = it; A.play('blip'); }
         else if (wy > gy - 20) { S.boy.target = G.clamp(wx, 8, WORLD - 8); S.boy.pending = null; }
